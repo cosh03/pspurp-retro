@@ -1,0 +1,91 @@
+--- frontend/drivers/platform_psp.c
++++ frontend/drivers/platform_psp.c
+@@ -59,6 +59,9 @@
+ #include "../../paths.h"
+ #include "../../retroarch.h"
+ #include "../../verbosity.h"
++#ifndef IS_SALAMANDER
++#include "../../runloop.h"
++#endif
+ 
+ #if !defined(IS_SALAMANDER) && defined(HAVE_NETWORKING)
+ #include "../../network/netplay/netplay.h"
+@@ -84,6 +87,12 @@
+ static char eboot_path[512]             = {0};
+ static char user_path[512]              = {0};
+ static enum frontend_fork psp_fork_mode = FRONTEND_FORK_NONE;
++#if !defined(VITA) && defined(HAVE_KERNEL_PRX)
++/* RPG Pocket: argv[2] = EBOOT to start when RetroArch quits
++ * (Quit, Close Content with quit_on_close_content, or HOME).
++ * Stock builds ignore argv[2], so callers stay compatible. */
++static char return_path[512]            = {0};
++#endif
+ 
+ static void frontend_psp_get_env_settings(int *argc, char *argv[],
+       void *args, void *params_data)
+@@ -140,6 +149,10 @@
+       sizeof(g_defaults.path_config));
+ #else
+    strlcpy(eboot_path, argv[0], sizeof(eboot_path));
++#if !defined(IS_SALAMANDER) && defined(HAVE_KERNEL_PRX)
++   if (*argc > 2 && !string_is_empty(argv[2]))
++      strlcpy(return_path, argv[2], sizeof(return_path));
++#endif
+    /* for PSP, use uppercase directories, and no trailing slashes
+       otherwise mkdir fails */
+    strlcpy(user_path, "ms0:/PSP/RETROARCH", sizeof(user_path));
+@@ -227,6 +240,18 @@
+ #ifndef VITA
+ static int exit_callback(int arg1, int arg2, void *common)
+ {
++#if !defined(IS_SALAMANDER) && defined(HAVE_KERNEL_PRX)
++   if (return_path[0])
++   {
++      /* HOME -> Quit: shut down normally (saves SRAM) so main_exit
++       * reaches exitspawn(return_path); force it after 5 s. */
++      int i;
++      runloop_state_get_ptr()->flags |= RUNLOOP_FLAG_SHUTDOWN_INITIATED;
++      for (i = 0; i < 50; i++)
++         sceKernelDelayThread(100000);
++      exitspawn_kernel(return_path, strlen(return_path) + 1, return_path);
++   }
++#endif
+    frontend_psp_deinit(NULL);
+    frontend_psp_shutdown(false);
+    return 0;
+@@ -300,6 +325,7 @@
+    SceSize args = strlcpy(argp, eboot_path, sizeof(argp)) + 1;
+ 
+ #ifndef IS_SALAMANDER
++   SceSize args_eboot = args;
+    if (args < sizeof(argp) && should_load_game)
+    {
+       const char *content = path_get(RARCH_PATH_CONTENT);
+@@ -307,6 +333,13 @@
+       if (!string_is_empty(content))
+          args += strlcpy(argp + args, content, sizeof(argp) - args) + 1;
+    }
++   /* keep the return EBOOT across core switches (empty argv[1] = no content) */
++   if (return_path[0] && args + 1 < sizeof(argp))
++   {
++      if (args == args_eboot)
++         argp[args++] = '\0';
++      args += strlcpy(argp + args, return_path, sizeof(argp) - args) + 1;
++   }
+ #endif
+ 
+    if (args > sizeof(argp))
+@@ -412,6 +445,13 @@
+ {
+    bool should_load_content = false;
+ #ifndef IS_SALAMANDER
++#if !defined(VITA) && defined(HAVE_KERNEL_PRX)
++   if (psp_fork_mode == FRONTEND_FORK_NONE && return_path[0])
++   {
++      exitspawn_kernel(return_path, strlen(return_path) + 1, return_path);
++      return;
++   }
++#endif
+    if (psp_fork_mode == FRONTEND_FORK_NONE)
+       return;
+ 

@@ -1,19 +1,26 @@
 #!/bin/bash
 # builds RetroArch 1.21.0 PSP cores (gpsp, gambatte, quicknes) with the RPG Pocket return patch
+# (NOPATCH=1 builds them unpatched, CORES="gpsp" limits the set). Runs on the server.
 set -e
 R=/mnt/coshdata/psp-easyrpg/ra
 export PSPDEV=/mnt/coshdata/psp-easyrpg/tc/pspdev PATH=/mnt/coshdata/psp-easyrpg/tc/pspdev/bin:$PATH
 cd $R/RetroArch
-git checkout -q frontend/drivers/platform_psp.c && patch -p0 -s frontend/drivers/platform_psp.c < $R/rpgpocket-return.patch
+git checkout -q frontend/drivers/platform_psp.c; [ -n "$NOPATCH" ] || patch -p0 -s frontend/drivers/platform_psp.c < $R/rpgpocket-return.patch
 make -C bootstrap/psp1/kernel_functions_prx clean >/dev/null; make -C bootstrap/psp1/kernel_functions_prx > $R/kprx.log 2>&1 || { tail $R/kprx.log; exit 1; }
 mkdir -p $R/out/cores
+# Core sources pinned to the last commits before the official 1.21.0 PSP build (2025-04-30):
+# gpsp master (2026) shows only garbage on PSP (PPSSPP), this one runs Goodboy Galaxy.
+# (clones: github.com/libretro/{gpsp,gambatte-libretro,QuickNES_Core}, RetroArch at tag v1.21.0)
+git -C $R/gpsp checkout -q b0d5d27
+git -C $R/gambatte-libretro checkout -q b285b08
+git -C $R/QuickNES_Core checkout -q dbf19f7
 cp kernel_functions.prx $R/out/
 build_core() { # name dir makefile
   ( cd $R/$2 && nice -n 19 make -f $3 platform=psp1 -j4 > $R/$1-core.log 2>&1 ) || { tail -20 $R/$1-core.log; exit 1; }
   cp $R/$2/$1_libretro_psp1.a libretro_psp1.a
   make -f Makefile.psp1 clean >/dev/null 2>&1 || true
   nice -n 19 make -f Makefile.psp1 -j4 > $R/$1-ra.log 2>&1 || { grep -m10 -E 'error|undefined' $R/$1-ra.log; tail -5 $R/$1-ra.log; exit 1; }
-  mv EBOOT.PBP $R/out/cores/$1_libretro.PBP; ls -la $R/out/cores/$1_libretro.PBP
+  mv EBOOT.PBP $R/out/cores/$1_libretro.PBP; cp retroarchpsp.elf $R/out/$1-symbols.elf 2>/dev/null || true; ls -la $R/out/cores/$1_libretro.PBP
 }
 for c in ${CORES:-gpsp gambatte quicknes}; do
   case $c in gpsp) build_core gpsp gpsp Makefile;; gambatte) build_core gambatte gambatte-libretro Makefile;; quicknes) build_core quicknes QuickNES_Core Makefile;; esac

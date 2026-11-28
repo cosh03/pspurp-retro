@@ -1,6 +1,6 @@
 #include "rpgp_launch.h"
 #include <pspkernel.h>
-#include <pspiofilemgr.h>
+#include <sys/stat.h>
 #include <pspmodulemgr.h>
 #include <stdio.h>
 #include <string.h>
@@ -47,9 +47,11 @@ __asm__(
 	"	.popsection\n"
 	"	.set pop\n");
 
+/* libc stat, not sceIoGetstat: a direct IoFileMgrForUser call from the engine would split that
+ * library's import stubs (see EasyRPG builds/psp/check-imports.py) */
 static int exists(const char *p) {
-	SceIoStat st;
-	return sceIoGetstat(p, &st) >= 0;
+	struct stat st;
+	return stat(p, &st) == 0;
 }
 
 const char *rpgp_core_for_kind(const char *kind) {

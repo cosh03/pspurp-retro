@@ -1,11 +1,12 @@
 #!/bin/bash
 # builds RetroArch 1.21.0 PSP cores (gpsp, gambatte, quicknes) with the RPG Pocket return patch
-# (NOPATCH=1 builds them unpatched, CORES="gpsp" limits the set). Runs on the server.
+# (NOPATCH=1 builds them unpatched, CORES="gpsp" limits the set). Runs on the server (R=/mnt/coshdata/psp-easyrpg/ra)
+# or on moonfall (R=~/psp-easyrpg/rabuild/ra).
 set -e
-R=/mnt/coshdata/psp-easyrpg/ra
+R=${R:-/mnt/coshdata/psp-easyrpg/ra}
 # Toolchain = pspdev v20230818 (GCC 11.2.0), the same GCC as the official 1.21.0 PSP cores
 # (their .comment says "GCC: (GNU) 11.2.0"); pspdev 2026 (GCC 15.2) made gpsp 9.5% larger.
-export PSPDEV=${PSPDEV:-/mnt/coshdata/psp-easyrpg/tc2023/pspdev}; export PATH=$PSPDEV/bin:$PATH
+export PSPDEV=${PSPDEV:-$R/../tc2023/pspdev}; export PATH=$PSPDEV/bin:$PATH
 cd $R/RetroArch
 git checkout -q frontend/drivers/platform_psp.c; [ -n "$NOPATCH" ] || patch -p0 -s frontend/drivers/platform_psp.c < $R/rpgpocket-return.patch
 make -C bootstrap/psp1/kernel_functions_prx clean >/dev/null; make -C bootstrap/psp1/kernel_functions_prx > $R/kprx.log 2>&1 || { tail $R/kprx.log; exit 1; }

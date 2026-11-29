@@ -16,7 +16,7 @@
  static enum frontend_fork psp_fork_mode = FRONTEND_FORK_NONE;
 +#if !defined(VITA) && defined(HAVE_KERNEL_PRX)
 +/* RPG Pocket: argv[2] = EBOOT to start when RetroArch quits
-+ * (Quit, Close Content with quit_on_close_content, or HOME).
++ * (Quit, or Close Content with quit_on_close_content; HOME -> XMB).
 + * Stock builds ignore argv[2], so callers stay compatible. */
 +static char return_path[512]            = {0};
 +#endif
@@ -34,26 +34,28 @@
     /* for PSP, use uppercase directories, and no trailing slashes
        otherwise mkdir fails */
     strlcpy(user_path, "ms0:/PSP/RETROARCH", sizeof(user_path));
-@@ -227,6 +240,18 @@
+@@ -227,6 +240,20 @@
  #ifndef VITA
  static int exit_callback(int arg1, int arg2, void *common)
  {
 +#if !defined(IS_SALAMANDER) && defined(HAVE_KERNEL_PRX)
 +   if (return_path[0])
 +   {
-+      /* HOME -> Quit: shut down normally (saves SRAM) so main_exit
-+       * reaches exitspawn(return_path); force it after 5 s. */
++      /* HOME -> Quit goes to the XMB like every PSP game, never to
++       * the launcher (the system stays in its exiting state after a
++       * HOME quit; a chain-loaded launcher would hang on "Please
++       * wait"). Shut down normally first (saves SRAM); force after 5 s. */
 +      int i;
++      return_path[0] = '\0';
 +      runloop_state_get_ptr()->flags |= RUNLOOP_FLAG_SHUTDOWN_INITIATED;
 +      for (i = 0; i < 50; i++)
 +         sceKernelDelayThread(100000);
-+      exitspawn_kernel(return_path, strlen(return_path) + 1, return_path);
 +   }
 +#endif
     frontend_psp_deinit(NULL);
     frontend_psp_shutdown(false);
     return 0;
-@@ -300,6 +325,7 @@
+@@ -300,6 +327,7 @@
     SceSize args = strlcpy(argp, eboot_path, sizeof(argp)) + 1;
  
  #ifndef IS_SALAMANDER
@@ -61,7 +63,7 @@
     if (args < sizeof(argp) && should_load_game)
     {
        const char *content = path_get(RARCH_PATH_CONTENT);
-@@ -307,6 +333,13 @@
+@@ -307,6 +335,13 @@
        if (!string_is_empty(content))
           args += strlcpy(argp + args, content, sizeof(argp) - args) + 1;
     }
@@ -75,7 +77,7 @@
  #endif
  
     if (args > sizeof(argp))
-@@ -412,6 +445,13 @@
+@@ -412,6 +447,13 @@
  {
     bool should_load_content = false;
  #ifndef IS_SALAMANDER

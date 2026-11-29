@@ -78,11 +78,11 @@ int rpgp_chain_core(const char *ra_dir, const char *core, const char *rom,
 	int n, id;
 	if (!ra_dir || !*ra_dir) ra_dir = RPGP_RA_DIR;
 	if (!core || !*core) {
-		snprintf(err, errlen, "This game does not say which emulator it needs.\n\nAdd it again with RPG Pocket on your computer.");
+		snprintf(err, errlen, "This game does not say which emulator it needs.\n\nAdd it again with PSPURP on your computer.");
 		return -1;
 	}
 	if (!rom || !*rom || !exists(rom)) {
-		snprintf(err, errlen, "The game file is missing:\n%s\n\nCopy the game to the memory stick again with RPG Pocket.", rom ? rom : "");
+		snprintf(err, errlen, "The game file is missing:\n%s\n\nCopy the game to the memory stick again with PSPURP.", rom ? rom : "");
 		return -2;
 	}
 	snprintf(eboot, sizeof eboot, "%s/EBOOT.PBP", ra_dir);
@@ -94,11 +94,11 @@ int rpgp_chain_core(const char *ra_dir, const char *core, const char *rom,
 		else snprintf(core_pbp, sizeof core_pbp, "%s/cores/quicknes_libretro.PBP", ra_dir);
 	}
 	if (!exists(core_pbp)) {
-		snprintf(err, errlen, "The %s emulator is not on the memory stick.\n\nMissing: %s\n\nIn RPG Pocket on your computer, sync the memory stick\nto install it.", core_label(core), core_pbp);
+		snprintf(err, errlen, "The %s emulator is not on the memory stick.\n\nMissing: %s\n\nIn PSPURP on your computer, sync the memory stick\nto install it.", core_label(core), core_pbp);
 		return -3;
 	}
 	if (!exists(eboot) || !exists(prx)) {
-		snprintf(err, errlen, "RetroArch is not installed correctly.\n\nMissing: %s\n\nIn RPG Pocket on your computer, sync the memory stick\nto install it.", exists(eboot) ? prx : eboot);
+		snprintf(err, errlen, "RetroArch is not installed correctly.\n\nMissing: %s\n\nIn PSPURP on your computer, sync the memory stick\nto install it.", exists(eboot) ? prx : eboot);
 		return -4;
 	}
 	if (!prx_loaded) {

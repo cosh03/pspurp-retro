@@ -1,10 +1,10 @@
-# RPG Pocket retro launcher (PSP)
+# PSPURP retro launcher (PSP)
 
 Starts a RetroArch 1.21.0 PSP core with a ROM, the way RetroArch itself does
 (`kernel_functions.prx` -> `sceKernelLoadExecVSHMs2`, key "game").
 
 - `EBOOT.PBP` (make, pspdev): standalone loader, one per game folder. Reads
-  `rpgp-launch.txt` next to it: `core=` or `kind=gba|gb|gbc|nes`, `rom=` (relative or ms0:/),
+  `pspurp-launch.txt` (older cards: `rpgp-launch.txt`) next to it: `core=` or `kind=gba|gb|gbc|nes`, `rom=` (relative or ms0:/),
   `return=none|<EBOOT>`, optional `retroarch=` (default ms0:/PSP/GAME/RetroArch).
 - `rpgp_launch.c/.h`: the shared chain-load code (the EasyRPG launcher has a copy in
   src/platform/psp/rpgp_launch.cpp).

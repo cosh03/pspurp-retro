@@ -15,7 +15,7 @@
  static char user_path[512]              = {0};
  static enum frontend_fork psp_fork_mode = FRONTEND_FORK_NONE;
 +#if !defined(VITA) && defined(HAVE_KERNEL_PRX)
-+/* RPG Pocket: argv[2] = EBOOT to start when RetroArch quits
++/* PSPURP: argv[2] = EBOOT to start when RetroArch quits
 + * (Quit, or Close Content with quit_on_close_content; HOME -> XMB).
 + * Stock builds ignore argv[2], so callers stay compatible. */
 +static char return_path[512]            = {0};

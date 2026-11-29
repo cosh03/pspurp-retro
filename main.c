@@ -1,5 +1,5 @@
-/* RPG Pocket retro loader: one XMB icon per ROM game.
- * Reads rpgp-launch.txt next to this EBOOT and chain-loads the RetroArch core.
+/* PSPURP retro loader: one XMB icon per ROM game.
+ * Reads pspurp-launch.txt (else the pre-rename rpgp-launch.txt) next to this EBOOT and chain-loads the RetroArch core.
  *   core=gpsp | gambatte | quicknes | fceumm   (or kind=gba|gb|gbc|nes)
  *   rom=game.gba                  (relative to this folder, or ms0:/...)
  *   return=none                   (or an EBOOT path to start when RetroArch quits)
@@ -12,7 +12,7 @@
 #include <string.h>
 #include "rpgp_launch.h"
 
-PSP_MODULE_INFO("RPGPocketRetro", 0, 1, 0);
+PSP_MODULE_INFO("PSPURPRetro", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
 PSP_HEAP_SIZE_KB(256);
 
@@ -47,7 +47,7 @@ static void fail(const char *msg) {
 	pspDebugScreenSetTextColor(0x00FFFFFF);
 	pspDebugScreenClear();
 	pspDebugScreenSetXY(2, 3);
-	pspDebugScreenPrintf("RPG Pocket - the game could not start");
+	pspDebugScreenPrintf("PSPURP - the game could not start");
 	print_wrapped(msg, 6);
 	pspDebugScreenSetXY(2, pspDebugScreenGetY() + 3);
 	pspDebugScreenPrintf("Press any button to go back.");
@@ -67,9 +67,14 @@ int main(int argc, char **argv) {
 	strncpy(dir, argc > 0 ? argv[0] : "", sizeof dir - 1);
 	char *slash = strrchr(dir, '/');
 	if (slash) *slash = 0;
-	snprintf(path, sizeof path, "%s/rpgp-launch.txt", dir);
+	snprintf(path, sizeof path, "%s/pspurp-launch.txt", dir);
 	if (!(f = fopen(path, "r"))) {
-		snprintf(err, sizeof err, "The settings file is missing:\n%s\n\nAdd the game again with RPG Pocket on your computer.", path);
+		char old[300]; /* pre-rename name */
+		snprintf(old, sizeof old, "%s/rpgp-launch.txt", dir);
+		f = fopen(old, "r");
+	}
+	if (!f) {
+		snprintf(err, sizeof err, "The settings file is missing:\n%s\n\nAdd the game again with PSPURP on your computer.", path);
 		fail(err);
 	}
 	while (fgets(line, sizeof line, f)) {

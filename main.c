@@ -1,5 +1,5 @@
 /* PSPURP retro loader: one XMB icon per ROM game.
- * Reads pspurp-launch.txt (else the pre-rename rpgp-launch.txt) next to this EBOOT and chain-loads the RetroArch core.
+ * Reads pspurp-launch.txt next to this EBOOT and chain-loads the RetroArch core.
  *   core=gpsp | gambatte | quicknes | fceumm   (or kind=gba|gb|gbc|nes)
  *   rom=game.gba                  (relative to this folder, or ms0:/...)
  *   return=none                   (or an EBOOT path to start when RetroArch quits)
@@ -10,7 +10,7 @@
 #include <pspdisplay.h>
 #include <stdio.h>
 #include <string.h>
-#include "rpgp_launch.h"
+#include "pspurp_launch.h"
 
 PSP_MODULE_INFO("PSPURPRetro", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
@@ -69,11 +69,6 @@ int main(int argc, char **argv) {
 	if (slash) *slash = 0;
 	snprintf(path, sizeof path, "%s/pspurp-launch.txt", dir);
 	if (!(f = fopen(path, "r"))) {
-		char old[300]; /* pre-rename name */
-		snprintf(old, sizeof old, "%s/rpgp-launch.txt", dir);
-		f = fopen(old, "r");
-	}
-	if (!f) {
 		snprintf(err, sizeof err, "The settings file is missing:\n%s\n\nAdd the game again with PSPURP on your computer.", path);
 		fail(err);
 	}
@@ -93,8 +88,8 @@ int main(int argc, char **argv) {
 		else if (!strcmp(line, "retroarch")) snprintf(ra, sizeof ra, "%s", v);
 	}
 	fclose(f);
-	if (!core[0] && rpgp_core_for_kind(kind)) snprintf(core, sizeof core, "%s", rpgp_core_for_kind(kind));
-	rpgp_chain_core(ra, core, rom, ret, err, sizeof err);
+	if (!core[0] && pspurp_core_for_kind(kind)) snprintf(core, sizeof core, "%s", pspurp_core_for_kind(kind));
+	pspurp_chain_core(ra, core, rom, ret, err, sizeof err);
 	fail(err);
 	return 0;
 }

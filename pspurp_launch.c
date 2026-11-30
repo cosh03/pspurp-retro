@@ -1,4 +1,4 @@
-#include "rpgp_launch.h"
+#include "pspurp_launch.h"
 #include <pspkernel.h>
 #include <sys/stat.h>
 #include <pspmodulemgr.h>
@@ -54,7 +54,7 @@ static int exists(const char *p) {
 	return stat(p, &st) == 0;
 }
 
-const char *rpgp_core_for_kind(const char *kind) {
+const char *pspurp_core_for_kind(const char *kind) {
 	if (!kind) return NULL;
 	if (!strcmp(kind, "gba")) return "gpsp";
 	if (!strcmp(kind, "gb") || !strcmp(kind, "gbc")) return "gambatte";
@@ -72,11 +72,11 @@ static const char *core_label(const char *core) {
 
 static int prx_loaded = 0;
 
-int rpgp_chain_core(const char *ra_dir, const char *core, const char *rom,
+int pspurp_chain_core(const char *ra_dir, const char *core, const char *rom,
                     const char *ret, char *err, int errlen) {
 	static char eboot[256], core_pbp[256], prx[256], argp[768];
 	int n, id;
-	if (!ra_dir || !*ra_dir) ra_dir = RPGP_RA_DIR;
+	if (!ra_dir || !*ra_dir) ra_dir = PSPURP_RA_DIR;
 	if (!core || !*core) {
 		snprintf(err, errlen, "This game does not say which emulator it needs.\n\nAdd it again with PSPURP on your computer.");
 		return -1;
@@ -126,7 +126,7 @@ int rpgp_chain_core(const char *ra_dir, const char *core, const char *rom,
 	if (ret && *ret && strcmp(ret, "none"))
 		n += snprintf(argp + n, sizeof argp - n, "%s", ret) + 1;
 	if (n > (int)sizeof argp) n = sizeof argp;
-	printf("rpgp: LoadExec %s argv0=%s argv1=%s argv2=%s\n", core_pbp, eboot, rom,
+	printf("pspurp: LoadExec %s argv0=%s argv1=%s argv2=%s\n", core_pbp, eboot, rom,
 	       (ret && *ret && strcmp(ret, "none")) ? ret : "-");
 	exitspawn_kernel(core_pbp, n, argp);
 	snprintf(err, errlen, "Could not start the %s emulator.\n\n%s", core_label(core), core_pbp);

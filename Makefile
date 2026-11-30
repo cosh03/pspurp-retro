@@ -1,5 +1,5 @@
 TARGET = EBOOT
-OBJS = main.o rpgp_launch.o
+OBJS = main.o pspurp_launch.o
 CFLAGS = -Os -G0 -Wall
 ASFLAGS = $(CFLAGS)
 LIBS = -lpspctrl

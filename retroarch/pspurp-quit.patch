@@ -1,0 +1,22 @@
+--- runloop.c
++++ runloop.c
+@@ -5750,6 +5750,19 @@
+         trig_quit_key = true;
+       old_quit_key             = quit_key;
+       quit_press_twice         = settings->bools.quit_press_twice;
++#if defined(PSP) && !defined(VITA)
++      /* PSPURP: L+R+Start quits at once (no "press again"), like every
++       * PSPURP player. Checked before the core runs this frame, so the
++       * game never gets the full combo; the normal quit path saves SRAM
++       * and chain-loads the return EBOOT (argv[2]). */
++      if (     BIT256_GET(current_bits, RETRO_DEVICE_ID_JOYPAD_L)
++            && BIT256_GET(current_bits, RETRO_DEVICE_ID_JOYPAD_R)
++            && BIT256_GET(current_bits, RETRO_DEVICE_ID_JOYPAD_START))
++      {
++         trig_quit_key    = true;
++         quit_press_twice = false;
++      }
++#endif
+ 
+       /* Check double press if enabled */
+       if (     trig_quit_key

@@ -1,5 +1,5 @@
 #!/bin/bash
-# builds RetroArch 1.21.0 PSP cores (gpsp, gambatte, quicknes) with the PSPURP return patch
+# builds RetroArch 1.21.0 PSP cores (gpsp, gambatte, quicknes) with the PSPURP return, audio and quit-combo patches
 # (NOPATCH=1 builds them unpatched, CORES="gpsp" limits the set). Runs on the server (R=/mnt/coshdata/psp-easyrpg/ra)
 # or on moonfall (R=~/psp-easyrpg/rabuild/ra).
 set -e
@@ -8,7 +8,13 @@ R=${R:-/mnt/coshdata/psp-easyrpg/ra}
 # (their .comment says "GCC: (GNU) 11.2.0"); pspdev 2026 (GCC 15.2) made gpsp 9.5% larger.
 export PSPDEV=${PSPDEV:-$R/../tc2023/pspdev}; export PATH=$PSPDEV/bin:$PATH
 cd $R/RetroArch
-git checkout -q frontend/drivers/platform_psp.c; [ -n "$NOPATCH" ] || patch -p0 -s frontend/drivers/platform_psp.c < $R/pspurp-return.patch
+git checkout -q frontend/drivers/platform_psp.c audio/drivers/psp_audio.c runloop.c
+# pspurp-return.patch: argv[2] = EBOOT to start on quit. pspurp-audio.patch: DC-blocking filter so the PSP's
+# volume keys / mute apply at once (the PSP changes volume only at a zero crossing; Gambatte's DAC offset avoids them).
+# pspurp-quit.patch: L+R+Start quits at once (normal quit path: SRAM saved, then argv[2]).
+[ -n "$NOPATCH" ] || { patch -p0 -s frontend/drivers/platform_psp.c < $R/pspurp-return.patch
+                       patch -p0 -s audio/drivers/psp_audio.c < $R/pspurp-audio.patch
+                       patch -p0 -s runloop.c < $R/pspurp-quit.patch; }
 make -C bootstrap/psp1/kernel_functions_prx clean >/dev/null; make -C bootstrap/psp1/kernel_functions_prx > $R/kprx.log 2>&1 || { tail $R/kprx.log; exit 1; }
 mkdir -p $R/out/cores
 # Core sources pinned to the last commits before the official 1.21.0 PSP build (2025-04-30):

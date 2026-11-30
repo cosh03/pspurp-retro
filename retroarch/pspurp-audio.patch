@@ -1,0 +1,82 @@
+--- audio/drivers/psp_audio.c
++++ audio/drivers/psp_audio.c
+@@ -61,6 +61,11 @@
+ 
+    volatile bool running;
+    bool nonblock;
++#if defined(PSP) && !defined(VITA)
++   /* PSPURP: DC-blocking filter state per channel (L, R) */
++   int32_t dc_x[2];
++   int32_t dc_y[2];
++#endif
+ } psp_audio_t;
+ 
+ #define AUDIO_OUT_COUNT 512u
+@@ -202,6 +207,47 @@
+ 
+ }
+ 
++#if defined(PSP) && !defined(VITA)
++/* PSPURP: the PSP applies a volume / mute change (volume keys, mute) only
++ * when the output crosses zero. Cores that model a real DAC (Gambatte: Game
++ * Boy channels swing between -15 and 2*vol-15, so the sum sits far below
++ * zero for a whole song) never cross zero while music plays, so the system
++ * volume and mute were ignored until the song stopped. A one-pole high-pass
++ * at ~15 Hz (y = x - x1 + y1 * (1 - 2^-9)) removes the offset: inaudible,
++ * no latency, a few instructions per sample. */
++static void psp_dc_block(psp_audio_t *psp, uint32_t *dst, const uint32_t *src,
++      unsigned count)
++{
++   int32_t x0 = psp->dc_x[0], x1 = psp->dc_x[1];
++   int32_t y0 = psp->dc_y[0], y1 = psp->dc_y[1];  /* Q9 */
++   unsigned i;
++
++   for (i = 0; i < count; i++)
++   {
++      uint32_t in = src[i];
++      int32_t  l  = (int16_t)(in & 0xffff);
++      int32_t  r  = (int16_t)(in >> 16);
++      int32_t  ol, or_;
++
++      y0 += ((l - x0) << 9) - (y0 >> 9);
++      y1 += ((r - x1) << 9) - (y1 >> 9);
++      x0  = l;
++      x1  = r;
++      ol  = y0 >> 9;
++      or_ = y1 >> 9;
++      if (ol  >  32767) ol  =  32767; else if (ol  < -32768) ol  = -32768;
++      if (or_ >  32767) or_ =  32767; else if (or_ < -32768) or_ = -32768;
++      dst[i] = (uint32_t)(uint16_t)ol | ((uint32_t)(uint16_t)or_ << 16);
++   }
++
++   psp->dc_x[0] = x0; psp->dc_x[1] = x1;
++   psp->dc_y[0] = y0; psp->dc_y[1] = y1;
++}
++#define PSP_AUDIO_COPY(psp, dst, src, n) psp_dc_block((psp), (dst), (const uint32_t*)(src), (n))
++#else
++#define PSP_AUDIO_COPY(psp, dst, src, n) memcpy((dst), (src), (n) * sizeof(uint32_t))
++#endif
++
+ static ssize_t psp_audio_write(void *data, const void *s, size_t len)
+ {
+    psp_audio_t* psp     = (psp_audio_t*)data;
+@@ -227,14 +273,14 @@
+    slock_lock(psp->fifo_lock);
+    if ((write_pos + sampleCount) > AUDIO_BUFFER_SIZE)
+    {
+-      memcpy(psp->buffer + write_pos, s,
+-            (AUDIO_BUFFER_SIZE - write_pos) * sizeof(uint32_t));
+-      memcpy(psp->buffer, (uint32_t*)s +
++      PSP_AUDIO_COPY(psp, psp->buffer + write_pos, s,
++            AUDIO_BUFFER_SIZE - write_pos);
++      PSP_AUDIO_COPY(psp, psp->buffer, (uint32_t*)s +
+             (AUDIO_BUFFER_SIZE - write_pos),
+-            (write_pos + sampleCount - AUDIO_BUFFER_SIZE) * sizeof(uint32_t));
++            write_pos + sampleCount - AUDIO_BUFFER_SIZE);
+    }
+    else
+-      memcpy(psp->buffer + write_pos, s, len);
++      PSP_AUDIO_COPY(psp, psp->buffer + write_pos, s, sampleCount);
+ 
+    write_pos      += sampleCount;
+    write_pos      &= AUDIO_BUFFER_SIZE_MASK;

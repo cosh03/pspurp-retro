@@ -91,5 +91,5 @@ No BIOS files or ROMs are included or downloaded; use games you own or free home
 
 ## License
 
-The loader and scripts are MIT ([LICENSE](LICENSE)). The RetroArch patches in `retroarch/` are GPL-3.0, like
+The loader and scripts are MIT ([LICENSE](LICENSE)), Copyright (c) 2026 PSPURP contributors. The RetroArch patches in `retroarch/` are GPL-3.0, like
 RetroArch; built cores keep their own licences.

@@ -2,3 +2,4 @@
 *.elf
 *.SFO
 EBOOT.PBP
+local.env

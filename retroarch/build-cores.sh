@@ -1,9 +1,11 @@
 #!/bin/bash
 # builds RetroArch 1.21.0 PSP cores (gpsp, gambatte, quicknes) with the PSPURP return, audio and quit-combo patches
-# (NOPATCH=1 builds them unpatched, CORES="gpsp" limits the set). Runs on the server (R=/mnt/coshdata/psp-easyrpg/ra)
-# or on moonfall (R=~/psp-easyrpg/rabuild/ra).
+# (NOPATCH=1 builds them unpatched, CORES="gpsp" limits the set). Runs on the server or the build host.
+# R = RetroArch work dir (clones, patches, out/): $R, else RA_WORK from the untracked local.env at the repo root
+# (see local.env.example), else <repo>/work.
 set -e
-R=${R:-/mnt/coshdata/psp-easyrpg/ra}
+ROOT=$(cd "$(dirname "$0")/.." && pwd); [ -f "$ROOT/local.env" ] && . "$ROOT/local.env"
+R=${R:-${RA_WORK:-$ROOT/work}}
 # Toolchain = pspdev v20230818 (GCC 11.2.0), the same GCC as the official 1.21.0 PSP cores
 # (their .comment says "GCC: (GNU) 11.2.0"); pspdev 2026 (GCC 15.2) made gpsp 9.5% larger.
 export PSPDEV=${PSPDEV:-$R/../tc2023/pspdev}; export PATH=$PSPDEV/bin:$PATH
